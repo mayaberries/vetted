@@ -9,7 +9,12 @@ its story (the workspace's `docs/WORKFLOW.md`).
 
 - The marker itself is registered in pytest.ini, with the others.
 - IDs are checked at collection: anything that isn't `XXX-NNN` stops the run.
-- `pytest --test-id APT-001` (repeatable; `make test ID=APT-001`) runs only the tests with that ID.
+- `pytest --test-id APT-001` (repeatable; `make test ID=APT-001`) runs only the tests with that ID,
+  and stops the run if no collected test carries it, so it can't pass by
+  deselecting everything.
+- `pytest --collect-only -q --list-test-ids` prints `test-id: XXX-NNN` for each
+  ID the collected tests carry: how verify.sh tells which suite has an ID, since
+  a grep also finds comments, strings and bytecode.
 - Each ID is added to the test's `user_properties`, so it shows up in JUnit
   reports (`--junitxml`).
 
@@ -32,6 +37,11 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="XXX-NNN",
         help="Only run tests marked with this test ID (repeatable).",
     )
+    parser.addoption(
+        "--list-test-ids",
+        action="store_true",
+        help="Print every test ID the collected tests carry, as `test-id: XXX-NNN` lines.",
+    )
 
 
 def _test_ids(item: pytest.Item) -> set[str]:
@@ -53,11 +63,21 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     selected: list[pytest.Item] = []
     deselected: list[pytest.Item] = []
 
+    carried: set[str] = set()
+
     for item in items:
         ids = _test_ids(item)
+        carried |= ids
         for test_id in sorted(ids):
             item.user_properties.append((MARKER, test_id))
         (selected if not wanted or ids & wanted else deselected).append(item)
+
+    if missing := wanted - carried:
+        raise pytest.UsageError(f"no test carries {', '.join(sorted(missing))}")
+    if config.getoption("list_test_ids"):
+        reporter = config.pluginmanager.get_plugin("terminalreporter")
+        for test_id in sorted(carried):
+            reporter.write_line(f"test-id: {test_id}")
 
     if deselected:
         config.hook.pytest_deselected(items=deselected)

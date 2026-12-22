@@ -104,14 +104,31 @@ def test_verify_sh_runs_the_syntax_check_then_only_that_case() -> None:
 
 
 @pytest.mark.test_id("PLT-005")
+def test_test_id_fails_when_no_test_carries_it(pytester: pytest.Pytester) -> None:
+    # Deselecting everything would otherwise pass as "nothing failed".
+    pytester.makepyfile(
+        test_marked="""
+        import pytest
+
+        @pytest.mark.test_id("PLT-001")
+        def test_something():
+            pass
+        """
+    )
+    result = pytester.runpytest("-p", "tests._plugins.test_ids", "-p", "no:asyncio", "--test-id", "PLT-999")
+
+    assert result.ret == pytest.ExitCode.USAGE_ERROR
+    result.stderr.fnmatch_lines(["*no test carries PLT-999*"])
+
+
+@pytest.mark.test_id("PLT-005")
 @needs_checkout
 def test_verify_sh_fails_on_an_id_no_test_carries() -> None:
-    # Built, not written out: verify.sh greps the tests for the ID, and would
-    # find it here.
-    missing = "PLT-" + "999"
-    returncode, output = _run("./verify.sh", missing)
+    # This file names PLT-999 (here, and in the test above) without any test
+    # carrying it: verify.sh asks the test runners, so a mention isn't a test.
+    returncode, output = _run("./verify.sh", "PLT-999")
 
     assert returncode != 0
-    assert f"no test carries {missing}" in output
+    assert "no test carries PLT-999" in output
     assert "syntax ok" not in output
     assert "test session starts" not in output

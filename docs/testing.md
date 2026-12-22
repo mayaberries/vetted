@@ -32,9 +32,12 @@ so `./verify.sh PLT-001` or `make test ID=PLT-001` runs one case:
 - **IDs are checked:** a backend ID that isn't `XXX-NNN` stops the run at
   collection, and `--strict-markers` makes any unregistered marker an error, so a
   typo like `test_idd` can't silently drop a test from its case.
-- **verify.sh finds the suite by grepping** `backend/tests`, `tests/unit` and the
-  `*.spec.ts` files for the ID, and fails when none has it. Don't write an ID
-  that another suite owns in a test file, or that suite runs too.
+- **verify.sh asks the runners which suite has an ID** (`pytest --collect-only
+  --list-test-ids`, `vitest list -t`, `playwright test --list --grep`) and fails,
+  before running anything, when none has it. A grep would also match comments,
+  strings and build output, so an ID that's only mentioned doesn't count.
+- **`--test-id` with an ID no test carries stops the run,** so `make test ID=…`
+  can't pass by deselecting everything.
 - **Existing tests get IDs when a story touches them,** not all at once.
 - **The admin e2e suite needs Node 22.23.4 or later,** what Astro asks for:
   on an older Node the web server doesn't start and every e2e run fails.
