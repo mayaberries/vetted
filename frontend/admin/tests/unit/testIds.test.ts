@@ -1,4 +1,5 @@
 import {execFileSync} from 'node:child_process';
+import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {describe, expect, it} from 'vitest';
 
@@ -7,13 +8,15 @@ import {describe, expect, it} from 'vitest';
  * `./verify.sh PLT-006` (`vitest run -t PLT-006`) runs one case.
  *
  * This one runs verify.sh on itself. In that nested run it only passes: the
- * env var keeps it from running verify.sh again, and again.
+ * env var keeps it from running verify.sh again, and again. It needs the
+ * backend's .venv, which verify.sh would otherwise build first: CI's admin job
+ * has none, and skips it.
  */
 const NESTED = 'VETTED_NESTED_RUN';
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 
 describe('test IDs', () => {
-    it('PLT-006: ./verify.sh with a unit test ID runs only that unit test', () => {
+    it.skipIf(!existsSync(`${REPO}.venv/bin/python`))('PLT-006: ./verify.sh with a unit test ID runs only that unit test', () => {
         if (process.env[NESTED]) return;
 
         const output = execFileSync('./verify.sh', ['PLT-006'], {
