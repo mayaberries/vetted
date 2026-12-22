@@ -1,7 +1,9 @@
-# Admin CLI (`backend/cli/`)
+# 🖥️ Vetted: admin CLI (`backend/cli/`)
 
-A Typer CLI that is a **pure HTTP client of the same API** — no direct DB access,
-so it works unmodified against local, staging, or production.
+← [Docs](README.md) · [Static sites](static-sites.md)
+
+> A Typer CLI that is a **pure HTTP client of the same API** — no direct DB access,
+> so it works unmodified against local, staging, or production.
 
 It exists for the two things the JWT staff API alone doesn't cover:
 
@@ -19,7 +21,7 @@ never imports from `cli/`.
 All commands run from `backend/`, so `cli` resolves as a package:
 `python -m cli.main <command>`.
 
-## One-time setup: the platform superuser
+## 🚀 One-time setup: the platform superuser
 
 ```bash
 python -m cli.main bootstrap
@@ -37,7 +39,7 @@ There is no supported way to add a *second* superuser or transfer the role.
 and isn't gated the same way — treat it as a manual, trusted-operator-only tool
 you'd run with the same access level as a hand-written migration, not a flow.
 
-## Everyday session
+## 🛠️ Everyday session
 
 ```bash
 python -m cli.main login     # any existing user; superuser-only commands
@@ -49,7 +51,7 @@ python -m cli.main logout
 Session (API base URL + JWT) is stored in
 `~/.config/pets-admin-cli/credentials.json`.
 
-## Clinics
+## 🏥 Clinics
 
 ```bash
 python -m cli.main clinics list
@@ -62,9 +64,9 @@ python -m cli.main clinics keys <clinic_id>
 > the normal clinic_admin signup flow. It works once per user, because a user can
 > only belong to one clinic (`clinic_id` must be null going in). This means even
 > the superuser can't provision several clinics on other people's behalf yet —
-> see [roadmap.md](roadmap.md).
+> see [the roadmap](https://github.com/mayaberries/board/blob/main/PROJECTS/VETTED/ROADMAP.md).
 
-## Static sites
+## 🌐 Static sites
 
 ```bash
 python -m cli.main sites generate <clinic_id> --public-api-url https://api.yourdomain.com/api

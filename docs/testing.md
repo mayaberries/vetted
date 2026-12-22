@@ -1,4 +1,8 @@
-# Testing
+# 🧪 Vetted: testing
+
+← [Docs](README.md) · [Development](development.md)
+
+> How to run the backend (pytest) and admin dashboard (Vitest, Playwright) suites, what each one needs running, and how tests are isolated and organised.
 
 ```bash
 make test             # everything
@@ -13,7 +17,7 @@ fully dockerized via `make test-be-docker` (build + ephemeral db, no local
 Postgres needed), and the admin suite on `lts/*` Node with the Playwright HTML
 report uploaded as an artifact for 30 days.
 
-## Backend (`backend/tests/`)
+## 🐍 Backend (`backend/tests/`)
 
 pytest + pytest-asyncio in strict mode, driving httpx `AsyncClient` **against the
 ASGI app directly** — no live server needed.
@@ -60,12 +64,12 @@ every query shares one serialised connection and `asyncio.gather` can't
 produce real concurrency.
 
 `tests/feed/` is skipped — the Feed feature is dormant, see
-[domain.md](domain.md#feed).
+[domain.md](domain.md#-feed).
 
 ### Tests that go through kalens' routes
 
 `tests/appointments/`, `tests/public_booking/` and the availability tests under
-`tests/clinics/` call routes that [kalens](architecture.md#scheduling-lives-in-kalens)
+`tests/clinics/` call routes that [kalens](architecture.md#-scheduling-lives-in-kalens)
 owns. Scheduling *rules* — status transitions, overlap/409s, cancellation
 reasons, payload validation on kalens' own models — are kalens' to test, and
 its suite does. What stays here is what kalens can't see, because its suite
@@ -83,7 +87,7 @@ runs against a stand-in host:
 Before adding a test here, ask which of those two it is. If it's neither, it
 belongs in kalens.
 
-## Admin dashboard (`frontend/admin/tests/`)
+## 📊 Admin dashboard (`frontend/admin/tests/`)
 
 **Two runners share the `tests/` root.** Playwright owns `*.spec.ts`, vitest owns
 `tests/unit/**/*.test.ts`. Both configs are explicit about this — Playwright's
@@ -104,7 +108,7 @@ tests/unit/fakeApi.ts      the scriptable AdminApi + fixtures
 Node environment, no browser, no server, no Astro build — they run in a couple
 of hundred milliseconds. Each store is a `createXStore(api)` factory precisely so
 a test can pass a fake `AdminApi`; see
-[admin-dashboard.md](admin-dashboard.md#the-data-layer).
+[admin-dashboard.md](admin-dashboard.md#-the-data-layer).
 
 What's worth testing here rather than through the UI: the shared async
 primitive's guarantees (concurrent loads share one request; stale responses are
@@ -119,7 +123,7 @@ actually do it in a browser. Both are wanted; neither replaces the other.
 
 Three browser projects (chromium, firefox, webkit). Specs run against the
 **built** Node entrypoint, not `astro dev` — see the gotcha in
-[development.md](development.md#gotchas-worth-knowing-before-you-lose-time-to-them).
+[development.md](development.md#-gotchas-worth-knowing-before-you-lose-time-to-them).
 
 Everything runs in demo mode, so **no API or database needs to be up.**
 
@@ -142,13 +146,13 @@ These specs describe admin UI that **doesn't exist yet**. They're written agains
 Every `describe` is `.skip`'d, so they report as *skipped* rather than failing —
 **that skip count is the roadmap, and it should shrink as pages get built.**
 
-| Spec | Store behind it | UI status |
+|Spec|Store behind it|UI status|
 |---|---|---|
-| `services.spec.ts` | `servicesStore` ✅ | route stub only |
-| `appointments.spec.ts` | `appointmentsStore` ✅ | route stub only |
-| `api-keys.spec.ts` | `apiKeysStore` ✅ | route stub; onboarding issues the first key |
-| `clinic-settings.spec.ts` | `clinicProfileStore` + `availabilityStore` ✅ | no route yet (`/settings/*`) |
-| `superadmin-clinics.spec.ts` | `clinicsStore` ✅ | route stub; **blocked on a demo superadmin** |
+|`services.spec.ts`|`servicesStore` ✅|route stub only|
+|`appointments.spec.ts`|`appointmentsStore` ✅|route stub only|
+|`api-keys.spec.ts`|`apiKeysStore` ✅|route stub; onboarding issues the first key|
+|`clinic-settings.spec.ts`|`clinicProfileStore` + `availabilityStore` ✅|no route yet (`/settings/*`)|
+|`superadmin-clinics.spec.ts`|`clinicsStore` ✅|route stub; **blocked on a demo superadmin**|
 
 Every one of these now has a store and unit coverage underneath it, so what's
 left in each case is the UI pass. Each spec's header comment carries a TODO

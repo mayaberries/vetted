@@ -17,7 +17,7 @@ shared rows between tests, no live server.
 
 - **Read the repo's testing doc first** (Vetted: `docs/testing.md`; Sinapsis:
   `CLAUDE.md` "Commands" and `backend/tests/conftest.py`'s docstring; Kalens:
-  `CLAUDE.md`; Xolo: `docs/WORKFLOW.md`). It says how to start the database
+  `CLAUDE.md`; Xolo: `CLAUDE.md`). It says how to start the database
   and which suites exist.
 - **Existing suites are not rewritten in passing.** Vetted's named-singleton
   fixtures, `create_authorized_client`, `Test*` classes and kalens' random
@@ -158,9 +158,11 @@ async def test_only_one_of_two_concurrent_bookings_wins(committing_db: Database)
 - **The test-ID plugin** (`tests/_plugins/test_ids.py`, identical in Sinapsis
   and Xolo) ships in every repo's suite. `@pytest.mark.test_id("XXX-NNN")` ties a
   test to a story's test case; `pytest --test-id XXX-NNN` runs it.
-- **Required in Sinapsis and Xolo** (their `docs/WORKFLOW.md`: a behaviour
-  without a test ID isn't built). **Optional in Vetted and Kalens**, which
-  don't track stories that way; mark tests there when an issue names an ID.
+- **Required in every repo** (the workspace's `docs/WORKFLOW.md` (`../docs/WORKFLOW.md`): a behaviour
+  without a test ID isn't built, and `./verify.sh <IDs>` is the definition of
+  done). A story's cases are its happy path plus the failures a user's own
+  behaviour should cause (401, 403, 404 for another tenant, 409, 422, 429),
+  one ID each; edge cases wait for the project's Post-MVP hardening story.
 - **Markers are registered** in `pytest.ini` and enforced with
   `--strict-markers`: `sanity` (the platform works), `test_id`, `commits`.
 

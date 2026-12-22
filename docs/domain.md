@@ -1,10 +1,12 @@
-# Domain model
+# 🧩 Vetted: domain model
 
-What the entities are and how they relate, as they stand today. For the
-layering that holds them, see [architecture.md](architecture.md); for the gaps
-called out below, see [roadmap.md](roadmap.md).
+← [Docs](README.md) · [Architecture](architecture.md)
 
-## Clinics — the tenant boundary
+> What the entities are and how they relate, as they stand today. For the
+> layering that holds them, see [architecture.md](architecture.md); for the gaps
+> called out below, see [the roadmap](https://github.com/mayaberries/board/blob/main/PROJECTS/VETTED/ROADMAP.md).
+
+## 🏥 Clinics — the tenant boundary
 
 Almost everything else is scoped to a clinic: services, staff, pets-via-owners,
 appointments, availability, API keys.
@@ -19,7 +21,7 @@ the future subdomain/path segment. Defaults to a slugified `name`, can be set
 explicitly at creation, and is **immutable afterwards** — changing it would
 orphan an already-built static site.
 
-## Users
+## 👤 Users
 
 Roles: `client`, `clinic_admin`, `clinic_aux` (staff). Plus:
 
@@ -35,7 +37,7 @@ Roles: `client`, `clinic_admin`, `clinic_aux` (staff). Plus:
 
 Auth is JWT. Profiles are a separate 1:1 entity from the user record.
 
-## Clinic API keys
+## 🗝️ Clinic API keys
 
 Publishable-style keys (`pk_live_…` / `pk_test_…`) that a clinic admin — or the
 superuser, on any clinic — issues to authenticate the public booking surface. A
@@ -46,7 +48,7 @@ zero embed downtime.
 > the same real data with no isolation. Don't hand a test key to a third party
 > expecting a sandbox.
 
-## Owner profiles & pets
+## 🐾 Owner profiles & pets
 
 Pet owners aren't necessarily registered users. `clinic_owner_profiles` is a
 pivot linking an owner profile to a clinic (with `status: active/blocked`), and
@@ -57,7 +59,7 @@ Pets belong to an **owner profile**, not directly to a user. They can be created
 by clinic staff (`/clinic_pets`) or on the fly during a public booking — either
 linking an existing pet by id, or creating a new one inline.
 
-## Services
+## 🧾 Services
 
 Something the clinic offers, owned by a clinic staff member/admin. Carries
 `duration_minutes`, which appointments use to compute `end_time`.
@@ -67,7 +69,7 @@ Categories are veterinary: `wellness_exam`, `vaccination`, `microchipping`,
 `dental_cleaning`, `spay_neuter`, `surgery`, `wound_care`, `grooming`,
 `boarding`, `end_of_life`.
 
-## Appointments — the core scheduling entity
+## 📅 Appointments — the core scheduling entity
 
 - Surrogate UUID `id` primary key, so a client can book the same service multiple
   times independently.
@@ -84,13 +86,13 @@ Categories are veterinary: `wellness_exam`, `vaccination`, `microchipping`,
 
 Either side of a booking may cancel, but not from the same states:
 
-| Actor | Current status | Result |
+|Actor|Current status|Result|
 |---|---|---|
-| Booking client | `requested` | **400** — clients *withdraw* a request, they don't cancel it |
-| Booking client | `confirmed` | → `cancelled` |
-| Clinic staff | `requested` | → **`declined`** |
-| Clinic staff | `confirmed` | → `cancelled` |
-| Anyone else | any | **403** |
+|Booking client|`requested`|**400** — clients *withdraw* a request, they don't cancel it|
+|Booking client|`confirmed`|→ `cancelled`|
+|Clinic staff|`requested`|→ **`declined`**|
+|Clinic staff|`confirmed`|→ `cancelled`|
+|Anyone else|any|**403**|
 
 A booking that was never confirmed is *declined*, not cancelled — that's what
 the `declined` status is for, and staff cancelling a requested appointment is
@@ -116,7 +118,7 @@ before scaling traffic.
 **Confirming one appointment does not auto-decline the others** for the same
 service. Also deliberate.
 
-## Evaluations
+## ⭐ Evaluations
 
 A rating/review left by the service owner (the clinic) about the client/pet after
 a completed appointment.
@@ -133,15 +135,15 @@ a completed appointment.
 > `completed`. There is no independent completion trigger, so a confirmed
 > appointment nobody rates stays `confirmed` forever, even long past `end_time`.
 
-## Profiles
+## 🪪 Profiles
 
 1:1 with users. Display info: name, phone, bio, image.
 
-## Feed
+## 📰 Feed
 
 A combined activity feed across services (created/updated). **Currently skipped
 in tests and effectively dormant** — it's a leftover from the app's earlier
 marketplace shape and doesn't fit the scheduling-first direction. Its future is
-undecided; see [notes/notifications-feed.md](notes/notifications-feed.md) for why
+undecided; see [the notifications-feed note](https://github.com/mayaberries/board/blob/main/PROJECTS/VETTED/notes/notifications-feed.md) for why
 it was skipped rather than deleted, and what its append-only-log *shape* might be
 worth reusing for.

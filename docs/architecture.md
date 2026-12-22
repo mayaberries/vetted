@@ -1,6 +1,10 @@
-# Architecture
+# 🏗️ Vetted: architecture
 
-## Three deployables, one API
+← [Docs](README.md) · [Domain model](domain.md) · [Development](development.md)
+
+> How the three deployables share one API, how the backend is layered, where scheduling (kalens) and settings live, and the drift risks to know before changing permissions.
+
+## 🧩 Three deployables, one API
 
 ```
 backend/                  FastAPI + PostgreSQL. The only thing that touches the DB.
@@ -30,13 +34,13 @@ against local, staging, or production.
 Deeper dives: [admin dashboard](admin-dashboard.md) ·
 [static sites](static-sites.md) · [admin CLI](admin-cli.md)
 
-## Three authentication surfaces
+## 🔐 Three authentication surfaces
 
-| Surface | Auth | Who uses it |
+|Surface|Auth|Who uses it|
 |---|---|---|
-| Staff/admin API (`/clinics`, `/services`, `/pets`, `/clinic_pets`, availability `PUT`, appointment confirm/cancel) | JWT bearer token | Logged-in clinic staff/admins |
-| Public booking API (`/public/...`) | `X-Clinic-Key` header (`pk_live_…` / `pk_test_…`) | Anonymous visitors, via the widget on a clinic's own site |
-| Platform-operator surface (`GET /clinics/`, plus superuser bypass on the two above) | JWT bearer token with `is_superuser = true` | The single platform superuser, mainly via the admin CLI |
+|Staff/admin API (`/clinics`, `/services`, `/pets`, `/clinic_pets`, availability `PUT`, appointment confirm/cancel)|JWT bearer token|Logged-in clinic staff/admins|
+|Public booking API (`/public/...`)|`X-Clinic-Key` header (`pk_live_…` / `pk_test_…`)|Anonymous visitors, via the widget on a clinic's own site|
+|Platform-operator surface (`GET /clinics/`, plus superuser bypass on the two above)|JWT bearer token with `is_superuser = true`|The single platform superuser, mainly via the admin CLI|
 
 The public key is a publishable-style credential (Stripe `pk_`-style) — safe to
 ship in client-side JS. Scoped to one clinic, rate-limited independently per key
@@ -46,7 +50,7 @@ and per IP, revocable without touching any other key the clinic holds.
 platform-operator flag that bypasses "only this clinic's own admin" scoping, and
 the DB enforces at most one (`ix_users_single_superuser`, a partial unique index).
 
-## Backend layering
+## 🏗️ Backend layering
 
 ```
 app/api/routes/          FastAPI path operations. Thin — delegate to repositories.
@@ -133,15 +137,15 @@ services + pets + appointments + owners, because that's one coherent surface.
 
 Current state of that reorganization:
 
-| Layer | Status |
+|Layer|Status|
 |---|---|
-| `app/models/` | ✅ grouped (`auth/`, `profiles/`, `clinics/`, `services/`, `appointments/`) |
-| `app/api/routes/` | ✅ grouped (`auth/`, `clinics/`, `appointments/`, `profiles/`) |
-| `tests/` | ✅ grouped (`appointments/`, `clinics/`, `pets/`, `public_booking/`, …) |
-| `app/db/repositories/` | ❌ still flat |
-| `app/api/dependencies/` | ❌ still flat |
+|`app/models/`|✅ grouped (`auth/`, `profiles/`, `clinics/`, `services/`, `appointments/`)|
+|`app/api/routes/`|✅ grouped (`auth/`, `clinics/`, `appointments/`, `profiles/`)|
+|`tests/`|✅ grouped (`appointments/`, `clinics/`, `pets/`, `public_booking/`, …)|
+|`app/db/repositories/`|❌ still flat|
+|`app/api/dependencies/`|❌ still flat|
 
-## Scheduling lives in kalens
+## 📅 Scheduling lives in kalens
 
 Appointments, clinic availability and public booking were extracted into
 [kalens](https://github.com/mayaberries/kalens), pinned by git tag in
@@ -179,7 +183,7 @@ each other.
 **Changing scheduling behavior means changing kalens,** tagging a release, and
 bumping the pin here. Its known gaps came along with it (appointments complete
 only via an evaluation; overlap is only checked against confirmed appointments)
-— see the [roadmap](roadmap.md).
+— see the [roadmap](https://github.com/mayaberries/board/blob/main/PROJECTS/VETTED/ROADMAP.md).
 
 ### Migrations: ours create the tables, kalens' is only stamped
 
@@ -205,7 +209,7 @@ database built by our chain against one built by kalens' chain, by hand.
 `.claude/skills/create-migration/` covers writing revisions, mirroring a
 library's, and the cross-chain phase order.
 
-## Settings and startup
+## ⚙️ Settings and startup
 
 Decided 2026-11-08, shared with sinapsis (its `docs/DECISIONS.md`); the how-to
 is `.claude/skills/add-setting/`. **None of it is implemented here yet.** It
@@ -245,7 +249,7 @@ public-booking request (500).
   limiter should fail open (log, allow), because a Redis outage shouldn't stop
   clinics taking bookings. That's a kalens change.
 
-## Known drift risk: duplicated permission checks
+## ⚠️ Known drift risk: duplicated permission checks
 
 Some permission rules exist in **two** places on purpose:
 
@@ -264,9 +268,9 @@ authoritative. For appointments and availability, the two layers are in kalens
 (`user_can_manage_service`, `check_clinic_modification_permissions`, …) through
 `scheduling.py` — so a rule there can span both repos.
 
-## A note on polish
+## ✨ A note on polish
 
 Not every part of the app is at the same level of polish. When something looks
 inconsistent between layers, it is far more likely to be a part that hasn't been
 touched in the current refactor pass than an intentional decision. Check the
-[roadmap](roadmap.md) before treating an inconsistency as load-bearing.
+[roadmap](https://github.com/mayaberries/board/blob/main/PROJECTS/VETTED/ROADMAP.md) before treating an inconsistency as load-bearing.

@@ -1,11 +1,13 @@
-# Static clinic sites (`frontend/template/` → `frontend/sites/`)
+# 🌐 Vetted: static clinic sites (`frontend/template/` → `frontend/sites/`)
 
-Each clinic gets a plain static HTML/CSS/JS folder, built from one shared Astro
-template with that clinic's config **baked in at build time**. Deploy it
-anywhere — S3, Cloudflare Pages, Netlify, nginx, or straight from FastAPI's
-`StaticFiles`.
+← [Docs](README.md) · [Admin CLI](admin-cli.md)
 
-## The command chain
+> Each clinic gets a plain static HTML/CSS/JS folder, built from one shared Astro
+> template with that clinic's config **baked in at build time**. Deploy it
+> anywhere — S3, Cloudflare Pages, Netlify, nginx, or straight from FastAPI's
+> `StaticFiles`.
+
+## 🔗 The command chain
 
 ```
 backend/cli   (Typer, Python)  →  talks to the FastAPI backend over HTTP
@@ -20,7 +22,7 @@ The CLI's job is to resolve real values — the clinic's `slug` and its most rec
 active `pk_live_` key — from the backend, so nobody hand-types them into a build
 command. See [admin-cli.md](admin-cli.md).
 
-## Prerequisites
+## 📋 Prerequisites
 
 ```bash
 cd backend && pip install -r requirements-cli.txt   # CLI (Python)
@@ -32,7 +34,7 @@ The backend support this depends on — `clinics.slug`, `GET /clinics/`, the
 permissions — is **already in the codebase**. Nothing needs to be applied by
 hand; just run migrations (`make upgrade-db`) like normal.
 
-## End-to-end flow
+## 🚀 End-to-end flow
 
 ```bash
 # one-time: create the platform superuser
@@ -50,7 +52,7 @@ python -m cli.main sites generate 3f2b... --public-api-url https://api.yourdomai
 
 All CLI commands run from `backend/`, so `cli` resolves as a package.
 
-## Config is baked in — nothing rebuilds itself
+## ⚠️ Config is baked in — nothing rebuilds itself
 
 Because each site's clinic id, public key, and API URL are injected at build
 time, **a change to `frontend/template/` does not reach any already-built site.**
@@ -60,7 +62,7 @@ After any template change, rebuild everyone:
 python -m cli.main sites generate-all --public-api-url https://api.yourdomain.com/api
 ```
 
-## Generated output is gitignored
+## 🙈 Generated output is gitignored
 
 `frontend/.gitignore` covers `sites/` and `clinics.json`. That matters: build
 output contains **live publishable keys** (`frontend/sites/registry.json` records
@@ -68,7 +70,7 @@ each site's `slug`, `clinicId`, `key`, `apiUrl`, and `lastBuiltAt`). The keys ar
 publishable-style and safe in client-side JS, but there's no reason to commit
 them. `frontend/clinics.example.json` is the tracked template.
 
-## Deliberately not addressed yet
+## ❓ Deliberately not addressed yet
 
 - **The actual booking UI.** The template has components for hero, services,
   hours, and a `BookingWidget`, but `index.astro` is still substantially a
@@ -79,4 +81,4 @@ them. `frontend/clinics.example.json` is the tracked template.
   feels solid.
 - **Hosting/deploy automation** for `frontend/sites/*`.
 - **`pk_live_` / `pk_test_` isolation** — a pre-existing platform-wide gap, not
-  specific to static sites. See [roadmap.md](roadmap.md).
+  specific to static sites. See [the roadmap](https://github.com/mayaberries/board/blob/main/PROJECTS/VETTED/ROADMAP.md).

@@ -1,8 +1,10 @@
-# Admin dashboard (`frontend/admin/`)
+# 📊 Vetted: admin dashboard (`frontend/admin/`)
 
-The Astro SSR dashboard clinic staff and the platform superuser sign into. It is
-an HTTP client of the backend like everything else — it never touches the
-database.
+← [Docs](README.md) · [Architecture](architecture.md) · [Testing](testing.md)
+
+> The Astro SSR dashboard clinic staff and the platform superuser sign into. It is
+> an HTTP client of the backend like everything else — it never touches the
+> database.
 
 ```
 Astro 7, output: "server", @astrojs/node (standalone)   — runs as a Node process
@@ -11,7 +13,7 @@ Tailwind v4 via @tailwindcss/vite                       — @theme in global.css
 Playwright                                              — tests
 ```
 
-## Request lifecycle
+## 🔄 Request lifecycle
 
 ```
 src/middleware.ts        session cookie → context.locals.user, then two guards:
@@ -37,22 +39,22 @@ Writes to the session happen only in **Astro Actions** (`src/actions/index.ts`):
 > not `email` — the action posts the email address under the `username` key. This
 > looks like a bug at the call site and isn't.
 
-## Routing and the role gate
+## 🚦 Routing and the role gate
 
 `src/lib/nav.ts` is the single tab registry. Each tab's `role` does double duty:
 it decides **who sees the tab in the nav** *and* **who may land on its URL**.
 Keeping both readings in one table is the whole point — a tab hidden from the nav
 but reachable by typing its URL is exactly the bug this prevents.
 
-| Tab | Path | Visible to |
+|Tab|Path|Visible to|
 |---|---|---|
-| Clinics | `/clinics` | superadmin |
-| Overview | `/overview` | clinic_admin |
-| Appointments | `/appointments` | clinic_admin |
-| Services | `/services` | clinic_admin |
-| API Keys | `/api-keys` | clinic_admin |
-| Website | `/website` | clinic_admin |
-| Account | `/account` | both |
+|Clinics|`/clinics`|superadmin|
+|Overview|`/overview`|clinic_admin|
+|Appointments|`/appointments`|clinic_admin|
+|Services|`/services`|clinic_admin|
+|API Keys|`/api-keys`|clinic_admin|
+|Website|`/website`|clinic_admin|
+|Account|`/account`|both|
 
 `/` is not a tab — it redirects to whichever tab the role starts on
 (`landingPathFor()`), so `login.astro` and the middleware can both send people to
@@ -67,7 +69,7 @@ are already written as skipped specs — see [testing.md](testing.md).
 > signed-in clinic admin from calling `GET /api/clinics/` directly. Every
 > endpoint still has to enforce `is_superuser`/role server-side.
 
-## nanostores: never `.set()` from server code
+## ⚠️ nanostores: never `.set()` from server code
 
 **This is the single most important rule in this app, and it is not obvious.**
 
@@ -94,7 +96,7 @@ That `??` fallback is what keeps the server markup and the hydrated markup
 identical — no mismatch, no flash of empty nav. `AdminNav.vue` is the reference
 implementation; copy its shape.
 
-## The data layer
+## 🗄️ The data layer
 
 The browser never holds the JWT. Instead of fetching the backend directly, the
 client calls **Astro Actions**, which run on the server where the session lives:
@@ -119,15 +121,15 @@ Astro's virtual modules. `src/stores/index.ts` wires the live instances —
 **import that from client code only**, since the instances are module singletons
 subject to the SSR rule above.
 
-| Store | Backs | Notes |
+|Store|Backs|Notes|
 |---|---|---|
-| `servicesStore` | `/api/services/` | list, create, update, remove |
-| `appointmentsStore` | `/api/services/{id}/appointments/` | fans out across services — see below |
-| `apiKeysStore` | `/api/clinics/{id}/api-keys/` | revoke marks inactive, doesn't delete the row |
-| `clinicsStore` | `GET /api/clinics/` | superadmin only |
-| `clinicProfileStore` | `/api/clinics/{id}/` | |
-| `availabilityStore` | `/api/clinics/{id}/availability/` | whole-week replace |
-| `toasts` | — | transient UI feedback |
+|`servicesStore`|`/api/services/`|list, create, update, remove|
+|`appointmentsStore`|`/api/services/{id}/appointments/`|fans out across services — see below|
+|`apiKeysStore`|`/api/clinics/{id}/api-keys/`|revoke marks inactive, doesn't delete the row|
+|`clinicsStore`|`GET /api/clinics/`|superadmin only|
+|`clinicProfileStore`|`/api/clinics/{id}/`||
+|`availabilityStore`|`/api/clinics/{id}/availability/`|whole-week replace|
+|`toasts`|—|transient UI feedback|
 
 All of them build on `createAsyncStore` / `createCollectionStore`, which give
 every store the same two behaviours: **concurrent `load()` calls share one
@@ -153,7 +155,7 @@ schema says an omitted weekday means *closed*, not *unchanged*. So
 `availabilityStore` holds the whole week locally, `setDay`/`clearDay` don't touch
 the network, and `save()` sends everything.
 
-## Demo mode
+## 🎭 Demo mode
 
 The sign-in page has a **"Demo · Clinic admin"** button (the `demoLogin` action)
 that seeds a fake session from `src/lib/demoData.ts` — no backend needed. It's
@@ -172,7 +174,7 @@ browser session and vanish on reload, which is the intended behaviour.
 > a superadmin being kept off `/overview`) is currently untested. Adding a
 > `demoSuperadminLogin` action would close that cheaply.
 
-## The onboarding wizard
+## 🧙 The onboarding wizard
 
 `/onboarding` is a public, multi-step signup flow (account → clinic → services →
 review → launch). It's deliberately **vanilla JS, not Vue** — it predates the
@@ -189,7 +191,7 @@ mocked response, separate from the session-level demo login above.
 > onboarding run fails at the clinic step unless the account is promoted out of
 > band. The wizard surfaces this in its error copy (`launch.js`).
 
-## Styling and design tokens
+## 🎨 Styling and design tokens
 
 Colors and fonts for the admin app live in `src/styles/global.css` under
 Tailwind v4's `@theme` block. Both `.astro` and `.vue` files are scanned by
@@ -203,7 +205,7 @@ Tailwind's automatic content detection.
 > The same hex values are currently maintained in three places. Its `colors` and
 > `fontFamily` exports are effectively dead code.
 
-## Layout of the source tree
+## 🧩 Layout of the source tree
 
 ```
 src/actions/index.ts       Astro Actions — the whole data layer; the only place

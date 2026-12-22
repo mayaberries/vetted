@@ -1,14 +1,16 @@
-# Pets Admin — dashboard prototype
+# 🎨 Vetted: admin dashboard prototype
 
-**This is a prototype, not shipped code.** A static, no-backend mockup of the
-admin dashboard, split into one real page per tab. It replaces the single-file
-version at `docs/dashboard.html` (still there, untouched, if you want to
-compare) with the same demo broken into its granular views.
+← [Docs](../README.md) · [Admin dashboard](../admin-dashboard.md)
+
+> **This is a prototype, not shipped code.** A static, no-backend mockup of the
+> admin dashboard, split into one real page per tab. It replaces the single-file
+> version at `docs/dashboard.html` (still there, untouched, if you want to
+> compare) with the same demo broken into its granular views.
 
 No build step, no framework, no `fetch()`. Open `login.html` directly in a
 browser (double-click works, no local server required) and click through it.
 
-## Layout
+## 🧩 Layout
 
 ```
 login.html          — entry point. "Superadmin view" / "Clinic admin view"
@@ -35,7 +37,7 @@ someone straight to "here's the Services tab" without them having to click
 through the login screen first (as long as they seed data for the relevant
 role by visiting `login.html` at some point in the same tab session).
 
-## How it holds together with no backend
+## 🔌 How it holds together with no backend
 
 Every page loads `shared.js`, then its own `<name>.js`. On load, each view
 script calls `boot("<its tab id>")`, which:
@@ -55,7 +57,7 @@ between "tabs," so state needs to survive that hop. It still clears the
 moment the tab closes, so the spirit (nothing durable, resets trivially) is
 unchanged — sign out (or open a new tab) for a clean slate.
 
-## Known trade-off
+## ⚠️ Known trade-off
 
 Each `*.html` repeats the same ~25-line `<head>` + header/nav markup instead
 of a shared layout include, because this is plain static HTML with no server
@@ -64,7 +66,7 @@ static-site generator (Eleventy, Vite in SSG mode, even a five-line Node
 script) — not a runtime `fetch()` of partials, which breaks when a page is
 opened directly via `file://`.
 
-## Promoting a view into the real app
+## 🚀 Promoting a view into the real app
 
 **The shell is already ported.** `boot()`'s role/tab access guard now lives in
 `frontend/admin/src/middleware.ts` + `src/lib/nav.ts`, and `renderShell()`'s tab
