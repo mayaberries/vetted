@@ -241,7 +241,7 @@ Through the app, building every URL from the route name:
   appear.
 
 Follow the repo's test-ID convention where it has one (Sinapsis, Xolo:
-`XXX-NNN`, see `docs/WORKFLOW.md`). Vetted's backend test DB isn't reset
+`XXX-NNN`, see the workspace's `docs/WORKFLOW.md` (`../docs/WORKFLOW.md`)). Vetted's backend test DB isn't reset
 between tests (`docs/testing.md`), so don't assert on global counts there.
 
 ## 8. Checklist

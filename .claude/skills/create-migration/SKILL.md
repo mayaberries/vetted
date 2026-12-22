@@ -150,7 +150,7 @@ def upgrade() -> None:
   Vetted's evaluations rekey and scheduling backfill state their assumption
   in a comment and would silently do the wrong thing on real data.
 - **Placeholder values are a last resort.** If a backfill can't know the real
-  value, say so in the docstring and in `docs/roadmap.md`, not only in a
+  value, say so in the docstring and in pets-appts' roadmap on the board (`../board/PROJECTS/VETTED/ROADMAP.md`), not only in a
   comment.
 
 ## 4. Tables that hold real data

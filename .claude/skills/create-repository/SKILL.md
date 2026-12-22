@@ -234,7 +234,7 @@ class XsService:
 - **Route tests**: that each domain error comes out as the right status code
   and `{"detail": …}`.
 - Follow the repo's test-ID convention where it has one (Sinapsis, Xolo:
-  `XXX-NNN`, see `docs/WORKFLOW.md`). A behaviour without a test ID isn't built.
+  `XXX-NNN`, see the workspace's `docs/WORKFLOW.md` (`../docs/WORKFLOW.md`)). A behaviour without a test ID isn't built.
 
 ## 6. Checklist
 
@@ -251,7 +251,7 @@ class XsService:
 
 | | Repository | Models | Service | Domain errors | HTTP handler |
 |---|---|---|---|---|---|
-| **pets-appts (Vetted)** | `backend/app/db/repositories/<domain>.py` (flat for now, see `docs/roadmap.md`) | `backend/app/models/<domain>/` | `backend/app/services/<domain>.py` | `backend/app/core/errors.py` *(not created yet)* | `backend/app/api/errors.py`, registered in `api/server.py` *(not created yet)* |
+| **pets-appts (Vetted)** | `backend/app/db/repositories/<domain>.py` (flat for now, see its roadmap on the board) | `backend/app/models/<domain>/` | `backend/app/services/<domain>.py` | `backend/app/core/errors.py` *(not created yet)* | `backend/app/api/errors.py`, registered in `api/server.py` *(not created yet)* |
 | **Sinapsis** | `backend/app/modules/<domain>/repository.py` | `modules/<domain>/schemas.py` | `modules/<domain>/service.py`, built in `dependencies.py` | `backend/app/shared/errors.py` (+ module-specific subclasses in the module) | `backend/app/shared/http/errors.py`, already registered in `main.py` |
 | **Kalens** | `src/kalens/db/<domain>.py` | `src/kalens/models/<domain>.py` | `src/kalens/services/<domain>.py` *(no services layer yet)* | `src/kalens/errors.py` *(not created yet)* | exported `register_error_handlers`; the host calls it *(not created yet)* |
 | **Xolo** | `src/xolo/db/<domain>.py` | `src/xolo/models/<domain>.py` | `src/xolo/services/<domain>.py` | `src/xolo/errors.py` *(not created yet)* | as Kalens |

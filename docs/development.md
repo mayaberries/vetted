@@ -1,9 +1,11 @@
-# Development
+# 🛠️ Vetted: development
 
-Everything here is driven by the root `Makefile`. Run `make help` for the full
-list of targets — this page covers what the target names don't tell you.
+← [Docs](README.md) · [Testing](testing.md) · [Architecture](architecture.md)
 
-## First-time setup
+> Everything here is driven by the root `Makefile`. Run `make help` for the full
+> list of targets — this page covers what the target names don't tell you.
+
+## 🚀 First-time setup
 
 ```bash
 make prepare-env      # copies docker-compose.yml.dist → docker-compose.yml
@@ -22,18 +24,18 @@ cd frontend/admin && npm install && make admin-dev
 `docker-compose.yml` and `backend/.env` are both gitignored, which is why the
 `.dist`/`.template` pair exists.
 
-## The two dev servers
+## 🖥️ The two dev servers
 
-| | Command | Port |
+||Command|Port|
 |---|---|---|
-| Backend API | `make run` | 8000 (`/api` prefix) |
-| Admin dashboard | `make admin-dev` | 4321 |
+|Backend API|`make run`|8000 (`/api` prefix)|
+|Admin dashboard|`make admin-dev`|4321|
 
 The admin app reads `BACKEND_API_URL` (see `frontend/admin/.env.example`,
 default `http://localhost:8000/api`). The dashboard's demo login needs no
 backend at all — see [admin-dashboard.md](admin-dashboard.md).
 
-## Dependency management (backend)
+## 📦 Dependency management (backend)
 
 `requirements.in` is the hand-edited list; `requirements.txt` is the frozen
 lockfile. After adding a dependency, edit `.in` then:
@@ -45,7 +47,7 @@ make update-deps      # installs .in, then refreezes .txt
 `make freeze-deps` refreezes without installing. Both filter out `pip-chill`.
 
 **Some pins must match kalens.** kalens (the scheduling engine, see
-[architecture.md](architecture.md#scheduling-lives-in-kalens)) pins exact
+[architecture.md](architecture.md#-scheduling-lives-in-kalens)) pins exact
 versions of `fastapi`, `pydantic`, `databases`, `limits`, `alembic`,
 `SQLAlchemy` and `email-validator`. Bumping one of those here alone makes pip
 fail to resolve, so a Dependabot PR for any of them can't be merged on its own:
@@ -68,19 +70,19 @@ make freeze-deps
 `backend/requirements-cli.txt` is separate on purpose — the API server never
 imports from `cli/`.
 
-## Generate, don't hand-write
+## 🤖 Generate, don't hand-write
 
 Some files in this repo are **produced by a tool**. Run the tool and edit its
 output — never author the artifact from scratch, and never edit a generated file
 in place.
 
-| Artifact | Generate with | Never |
+|Artifact|Generate with|Never|
 |---|---|---|
-| Alembic migration | `alembic revision -m "..."` from `backend/` | hand-create a file in `versions/`, or hand-type `down_revision` |
-| `docs/openapi.json` | `make openapi` | edit the JSON |
-| `backend/requirements.txt` | `make update-deps` (after editing `requirements.in`) | hand-edit the frozen file |
-| Frontend deps | `npm install` / `npm install -D` | hand-edit `package.json` dependencies |
-| Playwright browsers | `make test-admin-install` | — |
+|Alembic migration|`alembic revision -m "..."` from `backend/`|hand-create a file in `versions/`, or hand-type `down_revision`|
+|`docs/openapi.json`|`make openapi`|edit the JSON|
+|`backend/requirements.txt`|`make update-deps` (after editing `requirements.in`)|hand-edit the frozen file|
+|Frontend deps|`npm install` / `npm install -D`|hand-edit `package.json` dependencies|
+|Playwright browsers|`make test-admin-install`|—|
 
 The reason is always the same: **hand-writing skips the tool's bookkeeping**, and
 the bookkeeping is the part that's easy to get subtly wrong. `alembic revision`
@@ -92,7 +94,7 @@ the documented API can't drift from the real one; `npm install` and
 If you find yourself about to write one of these by hand, that's the signal a
 tool exists for it.
 
-## Gotchas worth knowing before you lose time to them
+## ⚠️ Gotchas worth knowing before you lose time to them
 
 **`astro dev` self-daemonizes.** In this Astro version it forks a background
 server and the launching command exits immediately. So a plain `astro dev` won't
@@ -121,13 +123,13 @@ if you don't know it up front.
 module-level mutable value — a nanostores atom, a cache, a plain `let` — is
 shared by every concurrent visitor in that Node process. For auth state this is
 a data-leak bug, not a style issue. The rules are in
-[admin-dashboard.md](admin-dashboard.md#nanostores-never-set-from-server-code).
+[admin-dashboard.md](admin-dashboard.md#-nanostores-never-set-from-server-code).
 
 **Permission checks are intentionally duplicated** between `app/api/dependencies/`
 and `app/db/repositories/`. Changing a rule in one place is not enough; see
-[architecture.md](architecture.md#known-drift-risk-duplicated-permission-checks).
+[architecture.md](architecture.md#-known-drift-risk-duplicated-permission-checks).
 
-## Editor / tooling notes
+## 🧰 Editor / tooling notes
 
 - `make pep` runs `autopep8` across the backend in place.
 - `.claude/settings.json` denies edits to `.idea/**` and `*.iml` so JetBrains
