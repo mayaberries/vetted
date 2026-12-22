@@ -10,12 +10,34 @@ make test-be          # backend — pytest, needs the dockerized db up
 make test-admin       # admin dashboard — unit + end-to-end
 make test-admin-unit  # admin store unit tests only (vitest, no browser, ~200ms)
 make test-admin-e2e   # admin Playwright tests only
+make test ID=PLT-001  # only the tests with that test ID, in whichever suite has them (./verify.sh)
 ```
 
 CI (`.github/workflows/tests.yml`) runs both on push/PR to `master`: the backend
 fully dockerized via `make test-be-docker` (build + ephemeral db, no local
 Postgres needed), and the admin suite on `lts/*` Node with the Playwright HTML
 report uploaded as an artifact for 30 days.
+
+## 📏 Test IDs
+
+A test names the story test case it proves (the workspace's `docs/WORKFLOW.md`),
+so `./verify.sh PLT-001` or `make test ID=PLT-001` runs one case:
+
+|Suite|How a test carries its ID|What runs it|
+|---|---|---|
+|Backend|`@pytest.mark.test_id("PLT-001")`, or `pytestmark = …` for a whole module|`pytest --test-id PLT-001` (`tests/_plugins/test_ids.py`)|
+|Admin unit|The title: `it('PLT-006: …')`|`vitest run -t PLT-006`|
+|Admin e2e|The title: `test('PLT-007: …')`|`playwright test --grep PLT-007`|
+
+- **IDs are checked:** a backend ID that isn't `XXX-NNN` stops the run at
+  collection, and `--strict-markers` makes any unregistered marker an error, so a
+  typo like `test_idd` can't silently drop a test from its case.
+- **verify.sh finds the suite by grepping** `backend/tests`, `tests/unit` and the
+  `*.spec.ts` files for the ID, and fails when none has it. Don't write an ID
+  that another suite owns in a test file, or that suite runs too.
+- **Existing tests get IDs when a story touches them,** not all at once.
+- **The admin e2e suite needs Node 22.23.4 or later,** what Astro asks for:
+  on an older Node the web server doesn't start and every e2e run fails.
 
 ## 🐍 Backend (`backend/tests/`)
 

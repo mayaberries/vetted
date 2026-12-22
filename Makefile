@@ -40,10 +40,15 @@ upgrade-db: ## Run migrations against the dockerized db, use with precaution
 downgrade-db: ## Roll back migrations against the dockerized db, use with precaution
 	cd backend && $(KALENS_DB_ENV) alembic -n kalens stamp base && alembic downgrade base
 
-test: test-be test-admin ## Run all test suites (backend + admin)
+test: ## Run all test suites (backend + admin); ID=PLT-001 (or "PLT-001 PLT-006") runs only those cases, through ./verify.sh
+ifdef ID
+	./verify.sh $(ID)
+else
+	$(MAKE) test-be test-admin
+endif
 
-test-be: ## Run backend tests locally (venv), against the dockerized db
-	cd backend && pytest -v
+test-be: ## Run backend tests locally (venv), against the dockerized db; ID=PLT-001 runs only that case
+	cd backend && pytest -v $(foreach id,$(ID),--test-id $(id))
 
 prepare-env: ## Copy docker-compose/env templates into place if missing
 	cp -n docker-compose.yml.dist docker-compose.yml

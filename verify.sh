@@ -12,7 +12,8 @@ backend=() unit=() e2e=()
 for id in "$@"; do
   [[ "$id" =~ ^[A-Z]{3}-[0-9]{3}$ ]] || { echo "verify.sh: \"$id\" isn't a test ID (XXX-NNN)" >&2; exit 2; }
   found=0
-  if grep -rqE "\b$id\b" backend/tests; then backend+=("$id"); found=1; fi
+  # _plugins/ only names IDs as examples; no test lives there.
+  if grep -rqE --exclude-dir=_plugins "\b$id\b" backend/tests; then backend+=("$id"); found=1; fi
   if grep -rqE "\b$id\b" frontend/admin/tests/unit 2>/dev/null; then unit+=("$id"); found=1; fi
   if grep -rqE "\b$id\b" frontend/admin/tests --include='*.spec.ts' 2>/dev/null; then e2e+=("$id"); found=1; fi
   [ $found -eq 1 ] || { echo "verify.sh: no test carries $id" >&2; exit 1; }

@@ -7,6 +7,10 @@ from fastapi import FastAPI
 from httpx import AsyncClient, ASGITransport
 
 pytest_plugins = [
+    # The `test_id` marker and `--test-id` (`make test ID=PLT-001`).
+    "tests._plugins.test_ids",
+    # Runs throwaway test files in a temp directory (tests/test_test_ids.py).
+    "pytester",
     "tests._fixtures.users",
     "tests._fixtures.database",
     "tests._fixtures.profiles",
