@@ -29,7 +29,9 @@ if [ $all -eq 1 ] || [ ${#backend[@]} -gt 0 ]; then
   [ -f docker-compose.yml ] || make prepare-env
   docker compose up -d db
   until docker compose exec -T db pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-  (cd backend && ../.venv/bin/python -m pytest -v $(printf -- '--test-id %s ' "${backend[@]+"${backend[@]}"}"))
+  args=()
+  for id in "${backend[@]+"${backend[@]}"}"; do args+=(--test-id "$id"); done
+  (cd backend && ../.venv/bin/python -m pytest -v "${args[@]+"${args[@]}"}")
 fi
 
 join() { local IFS='|'; echo "$*"; }
