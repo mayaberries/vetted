@@ -111,7 +111,9 @@ async def test_it_recovers_without_a_restart(app_without_db: FastAPI) -> None:
 
         # The same never-connected state, now pointing at a server that answers.
         from app.core.config import DATABASE_URL
-        app_without_db.state._db = Database(f"{DATABASE_URL}_test", force_rollback=True)
+        # No `force_rollback`: that mode can't be closed by the lifespan when a
+        # request opened it, and nothing is written here.
+        app_without_db.state._db = Database(f"{DATABASE_URL}_test", min_size=1, max_size=2)
 
         assert (await client.get(url)).status_code == status.HTTP_200_OK
 
