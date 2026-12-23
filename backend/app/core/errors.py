@@ -13,6 +13,10 @@ Mirrors sinapsis' app/shared/errors.py; keep the two in step.
 from typing import Dict, Optional
 
 
+# The body of every 503, so callers can't tell which part is down.
+UNAVAILABLE_DETAIL = "Service temporarily unavailable."
+
+
 class DomainError(Exception):
     def __init__(self, detail: str, *, headers: Optional[Dict[str, str]] = None) -> None:
         super().__init__(detail)

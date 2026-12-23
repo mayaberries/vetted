@@ -212,9 +212,9 @@ library's, and the cross-chain phase order.
 ## ⚙️ Settings and startup
 
 Decided 2026-11-08, shared with sinapsis (its `docs/DECISIONS.md`); the how-to
-is `.claude/skills/add-setting/`. **None of it is implemented here yet.** It
-lands as one configuration change, and until then the current behaviour below
-is what runs.
+is `.claude/skills/add-setting/`. **Starting without PostgreSQL, the 503s and
+the health routes are implemented; the rest isn't yet,** and until then the
+current behaviour below is what runs.
 
 **Today.** `app/core/config.py` reads starlette's `Config(".env")`, relative to
 the **working directory**, into module constants at import. Some of them are
@@ -223,10 +223,8 @@ frozen again into defaults (`AuthService.create_access_token_for_user(secret_key
 `os.environ` in `db/tasks.py` and `migrations/env.py`. CORS is hardcoded in
 `api/server.py` as `allow_origins=["*"]` with `allow_credentials=True`, and
 Starlette answers that with the caller's own origin, so any site can make
-credentialed requests. `connect_to_db` catches every exception, logs a
-warning and leaves `app.state._db` unset, so the app starts and then every DB
-request fails with an `AttributeError` 500. There's no health endpoint. If
-`REDIS_URL` is set and Redis goes down, kalens' limiter raises on every
+credentialed requests. `REDIS_URL` can't be used yet: the `redis` package isn't
+installed. Once it is, if `REDIS_URL` is set and Redis goes down, kalens' limiter raises on every
 public-booking request (500).
 
 **Decided:**
@@ -241,7 +239,7 @@ public-booking request (500).
   `TODO(env-scoping)` in `public_auth.py` asks for.
 - **Secrets are `SecretStr`**; **CORS origins** are a setting.
 - **The app starts with PostgreSQL or Redis down**, on purpose, and:
-  `GET /health/live` is always 200; `GET /health/ready` returns 200 or 503
+  `GET /api/health/live` is always 200; `GET /api/health/ready` returns 200 or 503
   naming each check; `get_database` reconnects once and otherwise raises
   `ServiceUnavailableError` (503); dropped connections map to the same 503 in
   one handler; outages are logged once per state change.
