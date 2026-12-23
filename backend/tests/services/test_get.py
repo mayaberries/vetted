@@ -8,6 +8,7 @@ from databases import Database
 from app.db.repositories.services import ServicesRepository
 from app.models.services.service import ServiceCreate, ServiceInDB, ServicePublic
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -41,10 +42,11 @@ async def clinic_b_services_list(db: Database, user_clinic_b_admin: UserInDB) ->
 
 class TestGetService:
     async def test_get_service_by_id(
-            self, app: FastAPI, clinic_a_admin_client: AsyncClient, test_service: ServiceInDB
+            self, app: FastAPI, client: AsyncClient, user_clinic_a_admin: UserInDB, test_service: ServiceInDB
     ) -> None:
-        response = await clinic_a_admin_client.get(
-            app.url_path_for("services:get-service-by-id", service_id=test_service.id))
+        response = await client.get(
+            app.url_path_for("services:get-service-by-id", service_id=test_service.id),
+            headers=auth_headers(user_clinic_a_admin),)
         assert response.status_code == status.HTTP_200_OK
         service = ServicePublic(**response.json()).model_dump(exclude={"clinic"})
 
@@ -68,23 +70,27 @@ class TestGetService:
         ),
     )
     async def test_wrong_id_returns_error(
-            self, app: FastAPI, clinic_a_admin_client: AsyncClient, id: str, status_code: int
+            self, app: FastAPI, client: AsyncClient, user_clinic_a_admin: UserInDB, id: str, status_code: int
     ) -> None:
-        response = await clinic_a_admin_client.get(app.url_path_for("services:get-service-by-id", service_id=id))
+        response = await client.get(
+            app.url_path_for("services:get-service-by-id", service_id=id),
+            headers=auth_headers(user_clinic_a_admin),
+        )
 
         assert response.status_code == status_code
 
     async def test_get_all_services_returns_only_user_owned_services(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
             user_clinic_a_admin: UserInDB,
             db: Database,
             test_service: ServiceInDB,
             clinic_b_services_list: List[ServiceInDB]
     ) -> None:
-        response = await clinic_a_admin_client.get(
-            app.url_path_for("services:list-all-user-services")
+        response = await client.get(
+            app.url_path_for("services:list-all-user-services"),
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert response.status_code == status.HTTP_200_OK
         assert isinstance(response.json(), list)

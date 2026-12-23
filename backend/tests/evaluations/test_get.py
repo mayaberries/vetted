@@ -1,4 +1,4 @@
-from typing import Callable, List
+from typing import List
 from statistics import mean
 import pytest
 import uuid
@@ -9,6 +9,7 @@ from app.models.services.service import ServiceInDB
 from app.models.appointments.evaluation import EvaluationAggregate, EvaluationPublic
 from app.models.auth.user import UserInDB
 from tests._helpers.get_appointment import get_appointment_for
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -18,21 +19,21 @@ class TestGetEvaluations:
     async def test_authenticated_user_can_get_evaluation_for_service(
             self,
             app: FastAPI,
-            create_authorized_client: Callable,
+            client: AsyncClient,
             user_client_one: UserInDB,
             user_client_two: UserInDB,
             test_list_of_services_with_evaluated_appointment: List[ServiceInDB]
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_two)
         service = test_list_of_services_with_evaluated_appointment[0]
         appointment = await get_appointment_for(app, service, user_client_one)
 
-        response = await authorized_client.get(
+        response = await client.get(
             app.url_path_for(
                 "evaluations:get-evaluation-for-appointment",
                 service_id=service.id,
                 appointment_id=appointment.id,
-            )
+            ),
+            headers=auth_headers(user_client_two),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -53,18 +54,17 @@ class TestGetEvaluations:
     async def test_authenticated_user_can_get_list_of_evals_for_cleaner(
             self,
             app: FastAPI,
-            create_authorized_client: Callable,
+            client: AsyncClient,
             user_client_one: UserInDB,
             user_client_two: UserInDB,
             test_list_of_services_with_evaluated_appointment: List[ServiceInDB]
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_two)
-
-        response = await authorized_client.get(
+        response = await client.get(
             app.url_path_for(
                 "evaluations:list-evaluations-for-cleaner",
                 username=user_client_one.username
-            )
+            ),
+            headers=auth_headers(user_client_two),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -80,27 +80,27 @@ class TestGetEvaluations:
     async def test_authenticated_user_can_get_aggregate_stats_for_cleaner(
             self,
             app: FastAPI,
-            create_authorized_client: Callable,
+            client: AsyncClient,
             user_client_one: UserInDB,
             user_client_two: UserInDB,
             test_list_of_services_with_evaluated_appointment: List[ServiceInDB]
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_two)
-
-        response = await authorized_client.get(
+        response = await client.get(
             app.url_path_for(
                 "evaluations:list-evaluations-for-cleaner",
                 username=user_client_one.username
-            )
+            ),
+            headers=auth_headers(user_client_two),
         )
         assert response.status_code == status.HTTP_200_OK
         evaluations = [EvaluationPublic(**e) for e in response.json()]
 
-        response = await authorized_client.get(
+        response = await client.get(
             app.url_path_for(
                 "evaluations:get-stats-for-cleaner",
                 username=user_client_one.username
-            )
+            ),
+            headers=auth_headers(user_client_two),
         )
         assert response.status_code == status.HTTP_200_OK
         stats = EvaluationAggregate(**response.json())

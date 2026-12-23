@@ -8,6 +8,7 @@ from databases import Database
 from app.db.repositories.services import ServicesRepository
 from app.models.services.service import ServiceCreate, ServiceInDB
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -33,35 +34,40 @@ class TestDeleteService:
     async def test_can_delete_service_successfully(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             test_service: ServiceInDB,
     ) -> None:
-        response = await clinic_a_admin_client.delete(
+        response = await client.delete(
             app.url_path_for(
                 "services:delete-service-by-id",
                 service_id=test_service.id,
             ),
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert response.status_code == status.HTTP_200_OK
-        response = await clinic_a_admin_client.get(
+        response = await client.get(
             app.url_path_for(
                 "services:get-service-by-id",
                 service_id=test_service.id,
             ),
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     async def test_user_cant_delete_other_users_service(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_b_services_list: List[ServiceInDB],
     ) -> None:
-        response = await clinic_a_admin_client.delete(
+        response = await client.delete(
             app.url_path_for(
                 "services:delete-service-by-id",
                 service_id=clinic_b_services_list[0].id,
             ),
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
@@ -75,13 +81,15 @@ class TestDeleteService:
     async def test_wrong_id_throws_error(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             test_service: ServiceInDB,
             id: str,
             status_code: int,
     ) -> None:
-        res = await clinic_a_admin_client.delete(
+        res = await client.delete(
             app.url_path_for(
                 "services:delete-service-by-id", service_id=id),
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert res.status_code == status_code

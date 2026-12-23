@@ -15,15 +15,8 @@ from app.models.auth.user import UserInDB
 from tests._fixtures.pets import create_pet_for_user
 
 
-def _unique_future_base_time() -> datetime.datetime:
-    """
-    Anchored far enough into a random future window that concurrent/adjacent
-    test runs sharing the same (non-reset) test DB won't collide on
-    overlapping confirmed appointments for the same provider.
-    """
-    return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(
-        days=random.randint(2, 3650), hours=random.randint(0, 23)
-    )
+def tomorrow() -> datetime.datetime:
+    return datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1)
 
 
 @pytest_asyncio.fixture
@@ -54,7 +47,7 @@ async def test_service_with_appointments(
         new_service=new_service, requesting_user=user_clinic_a_admin
     )
 
-    base_time = _unique_future_base_time()
+    base_time = tomorrow()
 
     for i, user in enumerate(test_client_list):
         pet = await create_pet_for_user(db, user, name=f"Pet {i}")  # NEW
@@ -88,7 +81,7 @@ async def test_service_with_accepted_appointment(
         new_service=new_service, requesting_user=user_clinic_a_admin
     )
 
-    base_time = _unique_future_base_time()
+    base_time = tomorrow()
     appointments = []
 
     for i, user in enumerate(test_client_list):
@@ -128,7 +121,7 @@ async def create_service_with_evaluated_appointment_helper(
             service_id=created_service.id,
             user_id=cleaner.id,
             pet_id=pet.id,  # NEW
-            start_time=datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=1),
+            start_time=tomorrow(),
         ),
         service=created_service,
     )

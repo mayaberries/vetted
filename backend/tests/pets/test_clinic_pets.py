@@ -5,6 +5,7 @@ from httpx import AsyncClient
 from app.models.profiles.owner_profile import OwnerProfileInDB
 from app.models.profiles.pet_profile import PetProfileInDB, PetProfilePublic
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -13,12 +14,17 @@ class TestCreateClinicPet:
     async def test_clinic_staff_can_create_pet_for_registered_owner(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             owner_registered_with_clinic_a: OwnerProfileInDB,
     ) -> None:
         new_pet = {"name": "Bella", "species": "dog", "owner_profile_id": owner_registered_with_clinic_a.id}
 
-        response = await clinic_a_admin_client.post(app.url_path_for("clinic_pets:create-pet"), json=new_pet)
+        response = await client.post(
+            app.url_path_for("clinic_pets:create-pet"),
+            json=new_pet,
+            headers=auth_headers(user_clinic_a_admin),
+        )
 
         assert response.status_code == status.HTTP_201_CREATED
 
@@ -29,26 +35,34 @@ class TestCreateClinicPet:
     async def test_clinic_staff_cannot_create_pet_for_owner_not_registered_with_their_clinic(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             owner_registered_with_clinic_b: OwnerProfileInDB,
     ) -> None:
         new_pet = {"name": "Rex", "species": "dog", "owner_profile_id": owner_registered_with_clinic_b.id}
 
-        response = await clinic_a_admin_client.post(app.url_path_for("clinic_pets:create-pet"), json=new_pet)
+        response = await client.post(
+            app.url_path_for("clinic_pets:create-pet"),
+            json=new_pet,
+            headers=auth_headers(user_clinic_a_admin),
+        )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     async def test_regular_client_cannot_create_clinic_pet(
             self,
             app: FastAPI,
-            create_authorized_client,
+            client: AsyncClient,
             user_client_one: UserInDB,
             owner_registered_with_clinic_a: OwnerProfileInDB,
     ) -> None:
-        client_user = create_authorized_client(user=user_client_one)
         new_pet = {"name": "Milo", "species": "cat", "owner_profile_id": owner_registered_with_clinic_a.id}
 
-        response = await client_user.post(app.url_path_for("clinic_pets:create-pet"), json=new_pet)
+        response = await client.post(
+            app.url_path_for("clinic_pets:create-pet"),
+            json=new_pet,
+            headers=auth_headers(user_client_one),
+        )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
@@ -69,10 +83,14 @@ class TestListClinicPets:
     async def test_clinic_staff_can_list_all_pets_for_their_clinic(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_a_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.get(app.url_path_for("clinic_pets:list-pets"))
+        response = await client.get(
+            app.url_path_for("clinic_pets:list-pets"),
+            headers=auth_headers(user_clinic_a_admin),
+        )
 
         assert response.status_code == status.HTTP_200_OK
         pets = [PetProfilePublic(**p) for p in response.json()]
@@ -81,11 +99,15 @@ class TestListClinicPets:
     async def test_clinic_pet_list_excludes_other_clinics_pets(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_a_pet: PetProfileInDB,
             clinic_b_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.get(app.url_path_for("clinic_pets:list-pets"))
+        response = await client.get(
+            app.url_path_for("clinic_pets:list-pets"),
+            headers=auth_headers(user_clinic_a_admin),
+        )
 
         assert response.status_code == status.HTTP_200_OK
         pet_ids = [p["id"] for p in response.json()]
@@ -95,13 +117,15 @@ class TestListClinicPets:
     async def test_clinic_staff_can_filter_pets_by_owner(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_a_pet: PetProfileInDB,
             owner_registered_with_clinic_a: OwnerProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.get(
+        response = await client.get(
             app.url_path_for("clinic_pets:list-pets"),
             params={"owner_profile_id": owner_registered_with_clinic_a.id},
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -112,12 +136,14 @@ class TestListClinicPets:
     async def test_filtering_by_owner_not_registered_with_clinic_is_rejected(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             owner_registered_with_clinic_b: OwnerProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.get(
+        response = await client.get(
             app.url_path_for("clinic_pets:list-pets"),
             params={"owner_profile_id": owner_registered_with_clinic_b.id},
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -127,11 +153,13 @@ class TestGetUpdateDeleteClinicPet:
     async def test_clinic_staff_can_get_pet_by_id(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_a_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.get(
-            app.url_path_for("clinic_pets:get-pet-by-id", pet_id=clinic_a_pet.id)
+        response = await client.get(
+            app.url_path_for("clinic_pets:get-pet-by-id", pet_id=clinic_a_pet.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -140,11 +168,13 @@ class TestGetUpdateDeleteClinicPet:
     async def test_clinic_staff_cannot_get_another_clinics_pet(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_b_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.get(
-            app.url_path_for("clinic_pets:get-pet-by-id", pet_id=clinic_b_pet.id)
+        response = await client.get(
+            app.url_path_for("clinic_pets:get-pet-by-id", pet_id=clinic_b_pet.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -152,12 +182,14 @@ class TestGetUpdateDeleteClinicPet:
     async def test_clinic_staff_can_update_pet(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_a_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.put(
+        response = await client.put(
             app.url_path_for("clinic_pets:update-pet-by-id", pet_id=clinic_a_pet.id),
             json={"notes": "Recovering from surgery, monitor appetite."},
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -166,12 +198,14 @@ class TestGetUpdateDeleteClinicPet:
     async def test_clinic_staff_cannot_update_another_clinics_pet(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_b_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.put(
+        response = await client.put(
             app.url_path_for("clinic_pets:update-pet-by-id", pet_id=clinic_b_pet.id),
             json={"notes": "should not apply"},
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -179,28 +213,33 @@ class TestGetUpdateDeleteClinicPet:
     async def test_clinic_staff_can_delete_pet(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_a_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.delete(
-            app.url_path_for("clinic_pets:delete-pet-by-id", pet_id=clinic_a_pet.id)
+        response = await client.delete(
+            app.url_path_for("clinic_pets:delete-pet-by-id", pet_id=clinic_a_pet.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_200_OK
 
-        follow_up = await clinic_a_admin_client.get(
-            app.url_path_for("clinic_pets:get-pet-by-id", pet_id=clinic_a_pet.id)
+        follow_up = await client.get(
+            app.url_path_for("clinic_pets:get-pet-by-id", pet_id=clinic_a_pet.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert follow_up.status_code == status.HTTP_404_NOT_FOUND
 
     async def test_clinic_staff_cannot_delete_another_clinics_pet(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_b_pet: PetProfileInDB,
     ) -> None:
-        response = await clinic_a_admin_client.delete(
-            app.url_path_for("clinic_pets:delete-pet-by-id", pet_id=clinic_b_pet.id)
+        response = await client.delete(
+            app.url_path_for("clinic_pets:delete-pet-by-id", pet_id=clinic_b_pet.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND

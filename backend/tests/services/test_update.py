@@ -10,6 +10,7 @@ from httpx import AsyncClient
 from app.db.repositories.services import ServicesRepository
 from app.models.services.service import ServiceCreate, ServiceInDB, ServicePublic
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -52,7 +53,8 @@ class TestUpdateService:
     async def test_update_service_with_valid_input(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             test_service: ServiceInDB,
             attrs_to_change: List[str],
             values: List[str],
@@ -60,12 +62,13 @@ class TestUpdateService:
         service_update = {
             attrs_to_change[i]: values[i] for i in range(len(attrs_to_change))
         }
-        res = await clinic_a_admin_client.put(
+        res = await client.put(
             app.url_path_for(
                 "services:update-service-by-id",
                 service_id=test_service.id,
             ),
-            json=service_update
+            json=service_update,
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert res.status_code == status.HTTP_200_OK
@@ -84,16 +87,18 @@ class TestUpdateService:
     async def test_user_receives_error_if_updating_other_users_services(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             clinic_b_services_list: List[ServiceInDB],
     ) -> None:
 
-        response = await clinic_a_admin_client.put(
+        response = await client.put(
             app.url_path_for(
                 "services:update-service-by-id",
                 service_id=clinic_b_services_list[0].id,
             ),
-            json={"price": 99.99}
+            json={"price": 99.99},
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -101,18 +106,19 @@ class TestUpdateService:
     async def test_user_cant_change_ownership_of_service(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
             test_service: ServiceInDB,
             user_clinic_a_admin: UserInDB,
             user_clinic_b_admin: UserInDB
     ) -> None:
 
-        response = await clinic_a_admin_client.put(
+        response = await client.put(
             app.url_path_for(
                 "services:update-service-by-id",
                 service_id=test_service.id,
             ),
-            json={"owner": user_clinic_b_admin.id}
+            json={"owner": user_clinic_b_admin.id},
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -132,15 +138,17 @@ class TestUpdateService:
     async def test_update_service_with_invalid_input_throws_error(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             id: str,
             payload: dict,
             status_code: int,
             test_service: ServiceInDB
     ) -> None:
-        res = await clinic_a_admin_client.put(
+        res = await client.put(
             app.url_path_for("services:update-service-by-id",
                              service_id=id if id is not None else test_service.id),
-            json=payload
+            json=payload,
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert res.status_code == status_code

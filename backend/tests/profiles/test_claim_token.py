@@ -11,6 +11,7 @@ from app.models.profiles.owner_profile import OwnerProfileInDB
 from app.models.auth.token import ProfileClaimTokenResponse
 from app.models.auth.user import UserInDB
 from app.services import auth_service
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -27,7 +28,7 @@ class TestCreateProfileClaimToken:
     async def test_clinic_admin_can_create_claim_token_for_owner_registered_with_their_clinic(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
             user_clinic_a_admin: UserInDB,
             guest_owner_profile: OwnerProfileInDB,
             db: Database,
@@ -36,8 +37,9 @@ class TestCreateProfileClaimToken:
             db, clinic_id=user_clinic_a_admin.clinic_id, owner_profile_id=guest_owner_profile.id
         )
 
-        response = await clinic_a_admin_client.post(
-            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id)
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -51,7 +53,7 @@ class TestCreateProfileClaimToken:
     async def test_clinic_aux_can_create_claim_token_for_owner_registered_with_their_clinic(
             self,
             app: FastAPI,
-            create_authorized_client,
+            client: AsyncClient,
             user_clinic_a_aux: UserInDB,
             guest_owner_profile: OwnerProfileInDB,
             db: Database,
@@ -60,10 +62,10 @@ class TestCreateProfileClaimToken:
             db, clinic_id=user_clinic_a_aux.clinic_id, owner_profile_id=guest_owner_profile.id
         )
 
-        aux_client = create_authorized_client(user=user_clinic_a_aux)
 
-        response = await aux_client.post(
-            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id)
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id),
+            headers=auth_headers(user_clinic_a_aux),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -71,14 +73,13 @@ class TestCreateProfileClaimToken:
     async def test_regular_client_cannot_create_claim_token(
             self,
             app: FastAPI,
-            create_authorized_client,
+            client: AsyncClient,
             user_client_one: UserInDB,
             guest_owner_profile: OwnerProfileInDB,
     ) -> None:
-        client_user = create_authorized_client(user=user_client_one)
-
-        response = await client_user.post(
-            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id)
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id),
+            headers=auth_headers(user_client_one),
         )
 
         assert response.status_code == status.HTTP_403_FORBIDDEN
@@ -96,10 +97,11 @@ class TestCreateProfileClaimToken:
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     async def test_404_for_nonexistent_profile(
-            self, app: FastAPI, clinic_a_admin_client: AsyncClient,
+            self, app: FastAPI, client: AsyncClient, user_clinic_a_admin: UserInDB,
     ) -> None:
-        response = await clinic_a_admin_client.post(
-            app.url_path_for("profiles:create-claim-token", profile_id="00000000-0000-0000-0000-000000000000")
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id="00000000-0000-0000-0000-000000000000"),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -107,14 +109,16 @@ class TestCreateProfileClaimToken:
     async def test_clinic_cannot_create_claim_token_for_owner_not_registered_with_them(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             guest_owner_profile: OwnerProfileInDB,
     ) -> None:
         """The isolation guarantee: a profile that exists on the platform
         but has no pivot with this clinic is indistinguishable from one
         that doesn't exist at all."""
-        response = await clinic_a_admin_client.post(
-            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id)
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -122,7 +126,8 @@ class TestCreateProfileClaimToken:
     async def test_clinic_b_cannot_create_claim_token_for_clinic_a_owner(
             self,
             app: FastAPI,
-            clinic_b_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_b_admin: UserInDB,
             user_clinic_a_admin: UserInDB,
             guest_owner_profile: OwnerProfileInDB,
             db: Database,
@@ -131,8 +136,9 @@ class TestCreateProfileClaimToken:
             db, clinic_id=user_clinic_a_admin.clinic_id, owner_profile_id=guest_owner_profile.id
         )
 
-        response = await clinic_b_admin_client.post(
-            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id)
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id=guest_owner_profile.id),
+            headers=auth_headers(user_clinic_b_admin),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
@@ -140,7 +146,7 @@ class TestCreateProfileClaimToken:
     async def test_400_when_profile_already_linked_to_a_user(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
             user_clinic_a_admin: UserInDB,
             user_client_one: UserInDB,
             db: Database,
@@ -152,8 +158,9 @@ class TestCreateProfileClaimToken:
             db, clinic_id=user_clinic_a_admin.clinic_id, owner_profile_id=linked_profile.id
         )
 
-        response = await clinic_a_admin_client.post(
-            app.url_path_for("profiles:create-claim-token", profile_id=linked_profile.id)
+        response = await client.post(
+            app.url_path_for("profiles:create-claim-token", profile_id=linked_profile.id),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_400_BAD_REQUEST

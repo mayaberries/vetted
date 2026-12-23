@@ -5,18 +5,18 @@ from starlette.status import HTTP_200_OK
 
 from app.models.profiles.owner_profile import OwnerProfilePublic
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
 class TestProfileView:
     async def test_authenticated_user_can_view_other_users_profile(
-            self, app: FastAPI, create_authorized_client, user_client_one: UserInDB, user_client_two: UserInDB
+            self, app: FastAPI, client: AsyncClient, user_client_one: UserInDB, user_client_two: UserInDB
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_one)
-
-        response = await authorized_client.get(
+        response = await client.get(
             app.url_path_for("profiles:get-profile-by-username",
-                             username=user_client_two.username)
+                             username=user_client_two.username),
+            headers=auth_headers(user_client_one),
         )
         assert response.status_code == HTTP_200_OK
         profile = OwnerProfilePublic(**response.json())
@@ -33,13 +33,12 @@ class TestProfileView:
         assert response.status_code == status.HTTP_401_UNAUTHORIZED
 
     async def test_no_profile_is_returned_when_username_matches_no_user(
-            self, app: FastAPI, create_authorized_client, user_client_one: UserInDB
+            self, app: FastAPI, client: AsyncClient, user_client_one: UserInDB
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_one)
-
-        response = await authorized_client.get(
+        response = await client.get(
             app.url_path_for("profiles:get-profile-by-username",
-                             username="username_doesnt_match")
+                             username="username_doesnt_match"),
+            headers=auth_headers(user_client_one),
         )
 
         assert response.status_code == status.HTTP_404_NOT_FOUND

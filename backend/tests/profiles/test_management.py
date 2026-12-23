@@ -4,6 +4,8 @@ from pydantic import HttpUrl
 
 from app.models.profiles.owner_profile import OwnerProfilePublic
 from app.models.auth.user import UserInDB
+from httpx import AsyncClient
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -19,15 +21,14 @@ class TestProfileManagement:
         )
     )
     async def test_user_can_update_own_profile(
-            self, app: FastAPI, create_authorized_client, user_client_one: UserInDB, attr: str, value: str
+            self, app: FastAPI, client: AsyncClient, user_client_one: UserInDB, attr: str, value: str
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_one)
-
         assert getattr(user_client_one.profile, attr) != value
 
-        response = await authorized_client.put(
+        response = await client.put(
             app.url_path_for("profiles:update-own-profile"),
             json={attr: value},
+            headers=auth_headers(user_client_one),
         )
 
         assert response.status_code == status.HTTP_200_OK
@@ -52,17 +53,16 @@ class TestProfileManagement:
     async def test_user_receives_error_for_invalid_update_params(
             self,
             app: FastAPI,
-            create_authorized_client,
+            client: AsyncClient,
             user_client_one: UserInDB,
             attr: str,
             value: str,
             status_code: int,
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_one)
-
-        response = await authorized_client.put(
+        response = await client.put(
             app.url_path_for("profiles:update-own-profile"),
-            json={attr: value}
+            json={attr: value},
+            headers=auth_headers(user_client_one),
         )
 
         assert response.status_code == status_code

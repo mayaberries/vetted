@@ -61,7 +61,7 @@ tests/_helpers/
 **Each test is rolled back.** Under `TESTING`, `connect_to_db`
 (`app/db/tasks.py`) opens the `Database` with `force_rollback=True`, and every
 test enters the app lifespan afresh, so whatever a test writes through the app's
-`Database` (including kalens' routes, which share it) is undone when it ends.
+`Database` (including kalens' routes, which share it) is undone when it ends (PLT-008).
 Confirmed 2026-11-09 by counting every table's rows, from a separate connection,
 before and after each test: none of the suite's tests left a row behind, and a
 control test that committed through its own connection was caught (#227).
@@ -76,17 +76,22 @@ Two consequences:
   downgrades at the end, so each run starts empty whether or not tests leak.
   To check isolation, compare row counts per test instead.
 
-The get-or-create user fixtures and randomised appointment windows in
-`tests/_fixtures/` predate this and are no longer needed; #227 replaces them
-with factories.
+**Data comes from factories** (`tests/_fixtures/users.py`): `make_user`,
+`make_clinic_admin` and `make_clinic_aux` always create, with unique values. The
+`user_client_one`, `user_clinic_a_admin`… fixtures are fresh users built from
+them. Appointment times are explicit (`tomorrow()`), never random.
+
+**Auth is per request:** `client.get(url, headers=auth_headers(user))`. Nothing
+sets headers on the shared client, so one test can act as several users.
+
+**Races need `committing_db`** (`tests/_fixtures/database.py`). Under
+`force_rollback` every query shares one serialised connection, so
+`asyncio.gather` can't race. `committing_db` has its own pool, commits for real
+and truncates every table afterwards. Mark those tests `@pytest.mark.commits`;
+`pytest -m commits` runs only them.
 
 New tests follow `.claude/skills/write-tests/` (shared with kalens, sinapsis
-and xolo): one kind of test per layer, factories with unique values instead of
-named singleton fixtures, per-request `auth_headers(user)` rather than
-`create_authorized_client` (which mutates the shared client's headers), and a
-separate `committing_db` fixture for race tests, since under `force_rollback`
-every query shares one serialised connection and `asyncio.gather` can't
-produce real concurrency.
+and xolo), one kind of test per layer.
 
 `tests/feed/` is skipped — the Feed feature is dormant, see
 [domain.md](domain.md#-feed).
