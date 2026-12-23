@@ -1,5 +1,7 @@
+import logging
 from typing import Any, Dict, List, Tuple, Type, Union
 
+import asyncpg
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -10,8 +12,22 @@ from app.core.errors import (
     NotFoundError,
     PermissionDeniedError,
     ServiceUnavailableError,
+    UNAVAILABLE_DETAIL,
 )
 from app.models.core import CoreModel
+
+logger = logging.getLogger(__name__)
+
+# What a query raises when the connection drops or can't be reopened. asyncpg
+# has no common parent for these: a server shutting down or starting up isn't
+# a PostgresConnectionError. OSError covers refused and unreachable hosts.
+CONNECTION_ERRORS: Tuple[Type[Exception], ...] = (
+    asyncpg.PostgresConnectionError,
+    asyncpg.AdminShutdownError,
+    asyncpg.CrashShutdownError,
+    asyncpg.CannotConnectNowError,
+    OSError,
+)
 
 # Most specific first: the first class the error is an instance of wins. A
 # subclass that needs a different code goes above its parent.
@@ -57,5 +73,15 @@ async def _handle_domain_error(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
+async def _handle_connection_error(request: Request, exc: Exception) -> JSONResponse:
+    logger.warning("Connection lost during %s %s", request.method, request.url.path, exc_info=exc)
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content=ErrorResponse(detail=UNAVAILABLE_DETAIL).model_dump(),
+    )
+
+
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(DomainError, _handle_domain_error)
+    for error in CONNECTION_ERRORS:
+        app.add_exception_handler(error, _handle_connection_error)

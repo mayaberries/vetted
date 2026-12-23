@@ -2529,6 +2529,60 @@
           }
         }
       }
+    },
+    "/api/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health:Live",
+        "description": "For deciding whether to restart the process: checks nothing else.",
+        "operationId": "health_live_api_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Liveness"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health:Ready",
+        "description": "For deciding whether to send it traffic: 503 names what's down.",
+        "operationId": "health_ready_api_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2785,6 +2839,14 @@
           "password"
         ],
         "title": "Body_users_login_email_and_password_api_users_login_token_post"
+      },
+      "CheckStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "unreachable"
+        ],
+        "title": "CheckStatus"
       },
       "ClinicAPIKeyCreate": {
         "properties": {
@@ -3863,6 +3925,24 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Liveness": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OverallStatus",
+            "default": "ok"
+          }
+        },
+        "type": "object",
+        "title": "Liveness"
+      },
+      "OverallStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "unavailable"
+        ],
+        "title": "OverallStatus"
+      },
       "OwnerProfileCreate": {
         "properties": {
           "full_name": {
@@ -4448,6 +4528,26 @@
         "type": "object",
         "title": "PublicPetInput",
         "description": "Input for attaching a pet to a public/guest booking \u2014 either an\nexisting pet already registered at this clinic, or a brand-new one\ncreated under the resolved guest owner. Same XOR shape as\nClinicOwnerProfileRegistration, applied to pets instead of owners."
+      },
+      "Readiness": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OverallStatus"
+          },
+          "checks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CheckStatus"
+            },
+            "type": "object",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "checks"
+        ],
+        "title": "Readiness"
       },
       "ServiceCreate": {
         "properties": {
