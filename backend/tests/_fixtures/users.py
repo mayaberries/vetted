@@ -1,162 +1,99 @@
-from typing import List
+from typing import Any, Dict, List
+from uuid import uuid4
 
 import pytest_asyncio
 from databases import Database
-from httpx import AsyncClient
 
-from app.core.config import SECRET_KEY, JWT_TOKEN_PREFIX
-from app.db.repositories.users import UsersRepository
+from app.core.config import JWT_TOKEN_PREFIX, SECRET_KEY
 from app.db.repositories.clinics import ClinicsRepository
-from app.models.clinics.clinic import ClinicCreate
+from app.db.repositories.users import UsersRepository
 from app.models.auth.user import UserCreate, UserInDB, UserRole
+from app.models.clinics.clinic import ClinicCreate
 from app.services import auth_service
 
+# Every factory-made user's password, for the tests that log in with one.
+PASSWORD = "correct-horse"
 
-async def user_fixture_helper(
-        *, db: Database, new_user: UserCreate, role: UserRole = UserRole.client
+
+def auth_headers(user: UserInDB) -> Dict[str, str]:
+    """The headers that send one request as `user`. Per request, never set on
+    the shared client: that would send every later request as them too."""
+    token = auth_service.create_access_token_for_user(user=user, secret_key=str(SECRET_KEY))
+    return {"Authorization": f"{JWT_TOKEN_PREFIX} {token}"}
+
+
+async def make_user(
+        db: Database, *, role: UserRole = UserRole.client, **overrides: Any
 ) -> UserInDB:
-    user_repo = UsersRepository(db)
+    """Always creates, with unique values: an email that's taken is an error,
+    not a way to get the user that has it."""
+    tag = uuid4().hex[:10]
+    values = {
+        "email": f"user-{tag}@example.com",
+        "username": f"user_{tag}",
+        "password": PASSWORD,
+        **overrides,
+    }
+    return await UsersRepository(db).register_new_user(new_user=UserCreate(**values), role=role)
 
-    existing_user = await user_repo.get_user_by_email(email=new_user.email)
 
-    if existing_user:
-        return existing_user
-
-    return await user_repo.register_new_user(new_user=new_user, role=role)
-
-
-async def clinic_admin_fixture_helper(
-        *, db: Database, new_user: UserCreate, clinic_name: str
-) -> UserInDB:
-    """Registers a clinic_admin and creates+attaches a fresh clinic for them."""
-    user_repo = UsersRepository(db)
-    clinics_repo = ClinicsRepository(db)
-
-    existing_user = await user_repo.get_user_by_email(email=new_user.email)
-    if existing_user and existing_user.clinic_id:
-        return existing_user
-
-    user = existing_user or await user_repo.register_new_user(new_user=new_user, role=UserRole.clinic_admin)
-
-    await clinics_repo.create_clinic_for_admin(
-        new_clinic=ClinicCreate(name=clinic_name), requesting_user=user
+async def make_clinic_admin(db: Database, **overrides: Any) -> UserInDB:
+    """A clinic_admin and the clinic they run (`.clinic_id`)."""
+    user = await make_user(db, role=UserRole.clinic_admin, **overrides)
+    await ClinicsRepository(db).create_clinic_for_admin(
+        new_clinic=ClinicCreate(name=f"Clinic {uuid4().hex[:10]}"), requesting_user=user
     )
-
-    return await user_repo.get_user_by_id(user_id=user.id)
-
-
-async def clinic_aux_fixture_helper(
-        *, db: Database, new_user: UserCreate, clinic_id: str
-) -> UserInDB:
-    """Registers a clinic_aux and joins them to an existing clinic."""
-    user_repo = UsersRepository(db)
-    clinics_repo = ClinicsRepository(db)
-
-    existing_user = await user_repo.get_user_by_email(email=new_user.email)
-    if existing_user and existing_user.clinic_id:
-        return existing_user
-
-    user = existing_user or await user_repo.register_new_user(new_user=new_user, role=UserRole.clinic_aux)
-
-    await clinics_repo.join_clinic_as_staff(clinic_id=clinic_id, requesting_user=user)
-
-    return await user_repo.get_user_by_id(user_id=user.id)
+    return await UsersRepository(db).get_user_by_id(user_id=user.id)
 
 
-@pytest_asyncio.fixture
-def create_authorized_client(client: AsyncClient):
-    def _create_authorized_client(*, user: UserInDB) -> AsyncClient:
-        access_token = auth_service.create_access_token_for_user(
-            user=user, secret_key=str(SECRET_KEY))
+async def make_clinic_aux(db: Database, *, clinic_id: str, **overrides: Any) -> UserInDB:
+    user = await make_user(db, role=UserRole.clinic_aux, **overrides)
+    await ClinicsRepository(db).join_clinic_as_staff(clinic_id=clinic_id, requesting_user=user)
+    return await UsersRepository(db).get_user_by_id(user_id=user.id)
 
-        client.headers = {
-            **client.headers,
-            "Authorization": f"{JWT_TOKEN_PREFIX} {access_token}"
-        }
 
-        return client
-
-    return _create_authorized_client
+# The actors most tests need. Each is a fresh user per test; a test that needs
+# another one calls a factory.
 
 
 @pytest_asyncio.fixture
 async def user_clinic_a_admin(db: Database) -> UserInDB:
-    new_user = UserCreate(
-        email="admin@clinic-a.io",
-        username="clinic_a_admin",
-        password="clinicAadmin123"
-    )
-    return await clinic_admin_fixture_helper(db=db, new_user=new_user, clinic_name="Clinic A")
+    return await make_clinic_admin(db)
 
 
 @pytest_asyncio.fixture
 async def user_clinic_a_aux(db: Database, user_clinic_a_admin: UserInDB) -> UserInDB:
-    new_user = UserCreate(
-        email="aux@clinic-a.io",
-        username="clinic_a_aux",
-        password="clinicAaux123"
-    )
-    return await clinic_aux_fixture_helper(db=db, new_user=new_user, clinic_id=user_clinic_a_admin.clinic_id)
+    return await make_clinic_aux(db, clinic_id=user_clinic_a_admin.clinic_id)
 
 
 @pytest_asyncio.fixture
 async def user_clinic_b_admin(db: Database) -> UserInDB:
-    new_user = UserCreate(
-        email="admin@clinic-b.io",
-        username="clinic_b_admin",
-        password="clinicBadmin123"
-    )
-    return await clinic_admin_fixture_helper(db=db, new_user=new_user, clinic_name="Clinic B")
+    return await make_clinic_admin(db)
 
 
 @pytest_asyncio.fixture
 async def user_clinic_b_aux(db: Database, user_clinic_b_admin: UserInDB) -> UserInDB:
-    new_user = UserCreate(
-        email="aux@clinic-b.io",
-        username="clinic_b_aux",
-        password="clinicBaux123"
-    )
-    return await clinic_aux_fixture_helper(db=db, new_user=new_user, clinic_id=user_clinic_b_admin.clinic_id)
+    return await make_clinic_aux(db, clinic_id=user_clinic_b_admin.clinic_id)
 
 
 @pytest_asyncio.fixture
 async def user_client_one(db: Database) -> UserInDB:
-    new_user = UserCreate(
-        email="client-one@sample.io",
-        username="client_one",
-        password="clientOnePass"
-    )
-    return await user_fixture_helper(db=db, new_user=new_user, role=UserRole.client)
+    return await make_user(db)
 
 
 @pytest_asyncio.fixture
 async def user_client_two(db: Database) -> UserInDB:
-    new_user = UserCreate(
-        email="client-two@sample.io",
-        username="client_two",
-        password="clientTwoPass"
-    )
-    return await user_fixture_helper(db=db, new_user=new_user, role=UserRole.client)
+    return await make_user(db)
 
 
 @pytest_asyncio.fixture
 async def user_client_three(db: Database) -> UserInDB:
-    new_user = UserCreate(
-        email="client-three@sample.io",
-        username="client_three",
-        password="clientThreePass"
-    )
-    return await user_fixture_helper(db=db, new_user=new_user, role=UserRole.client)
+    return await make_user(db)
 
 
 @pytest_asyncio.fixture
 async def user_client_four(db: Database) -> UserInDB:
-    new_user = UserCreate(
-        email="client-four@sample.io",
-        username="client_four",
-        password="clientFourPass"
-    )
-    return await user_fixture_helper(db=db, new_user=new_user, role=UserRole.client)
+    return await make_user(db)
 
 
 @pytest_asyncio.fixture
@@ -181,13 +118,3 @@ async def test_client_list(
         user_client_four: UserInDB,
 ) -> List[UserInDB]:
     return [user_client_one, user_client_two, user_client_three, user_client_four]
-
-
-@pytest_asyncio.fixture
-def clinic_a_admin_client(create_authorized_client, user_clinic_a_admin: UserInDB) -> AsyncClient:
-    return create_authorized_client(user=user_clinic_a_admin)
-
-
-@pytest_asyncio.fixture
-def clinic_b_admin_client(create_authorized_client, user_clinic_b_admin: UserInDB) -> AsyncClient:
-    return create_authorized_client(user=user_clinic_b_admin)

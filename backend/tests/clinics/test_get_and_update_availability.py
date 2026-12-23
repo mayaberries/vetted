@@ -5,6 +5,7 @@ from databases import Database
 
 from kalens import ClinicAvailabilityRepository
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -23,7 +24,7 @@ class TestGetClinicAvailability:
 
 class TestUpdateClinicAvailability:
     async def test_admin_can_update_own_clinic_hours(
-            self, app: FastAPI, clinic_a_admin_client: AsyncClient, user_clinic_a_admin: UserInDB
+            self, app: FastAPI, client: AsyncClient, user_clinic_a_admin: UserInDB
     ) -> None:
         payload = {
             "schedule": {
@@ -32,9 +33,10 @@ class TestUpdateClinicAvailability:
             },
             "timezone": "America/Mexico_City",
         }
-        response = await clinic_a_admin_client.put(
+        response = await client.put(
             app.url_path_for("clinic-availability:update-availability", clinic_id=user_clinic_a_admin.clinic_id),
             json=payload,
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert response.status_code == status.HTTP_200_OK
         body = response.json()
@@ -45,20 +47,21 @@ class TestUpdateClinicAvailability:
         assert body["schedule"]["tuesday"] == []
 
     async def test_clinic_aux_cannot_update_hours(
-            self, app: FastAPI, create_authorized_client, user_clinic_a_aux: UserInDB
+            self, app: FastAPI, client: AsyncClient, user_clinic_a_aux: UserInDB
     ) -> None:
-        aux_client = create_authorized_client(user=user_clinic_a_aux)
-        response = await aux_client.put(
+        response = await client.put(
             app.url_path_for("clinic-availability:update-availability", clinic_id=user_clinic_a_aux.clinic_id),
             json={"schedule": {}},
+            headers=auth_headers(user_clinic_a_aux),
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
     async def test_admin_cannot_update_other_clinics_hours(
-            self, app: FastAPI, clinic_a_admin_client: AsyncClient, user_clinic_b_admin: UserInDB
+            self, app: FastAPI, client: AsyncClient, user_clinic_a_admin: UserInDB, user_clinic_b_admin: UserInDB
     ) -> None:
-        response = await clinic_a_admin_client.put(
+        response = await client.put(
             app.url_path_for("clinic-availability:update-availability", clinic_id=user_clinic_b_admin.clinic_id),
             json={"schedule": {}},
+            headers=auth_headers(user_clinic_a_admin),
         )
         assert response.status_code == status.HTTP_403_FORBIDDEN

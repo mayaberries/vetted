@@ -8,6 +8,7 @@ from httpx import AsyncClient
 
 from app.models.services.service import ServiceCreate, ServicePublic
 from app.models.auth.user import UserInDB
+from tests._fixtures.users import auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -26,11 +27,12 @@ def new_service():
 
 class TestCreateService:
     async def test_valid_input_creates_service(
-            self, app: FastAPI, clinic_a_admin_client: AsyncClient, new_service: ServiceCreate,
+            self, app: FastAPI, client: AsyncClient, new_service: ServiceCreate,
             user_clinic_a_admin: UserInDB
     ) -> None:
-        response = await clinic_a_admin_client.post(
-            app.url_path_for("services:create-service"), json=new_service.model_dump()
+        response = await client.post(
+            app.url_path_for("services:create-service"), json=new_service.model_dump(),
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status.HTTP_201_CREATED
@@ -66,14 +68,16 @@ class TestCreateService:
     async def test_invalid_input_raises_error(
             self,
             app: FastAPI,
-            clinic_a_admin_client: AsyncClient,
+            client: AsyncClient,
+            user_clinic_a_admin: UserInDB,
             invalid_payload: Dict[str, Union[str, float]],
             test_service: ServiceCreate,
             status_code: int
     ) -> None:
-        response = await clinic_a_admin_client.post(
+        response = await client.post(
             app.url_path_for("services:create-service"),
-            json=invalid_payload
+            json=invalid_payload,
+            headers=auth_headers(user_clinic_a_admin),
         )
 
         assert response.status_code == status_code

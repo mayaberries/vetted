@@ -10,6 +10,7 @@ from starlette.status import (
 from app.core.config import SECRET_KEY, JWT_ALGORITHM, JWT_AUDIENCE
 from app.models.auth.user import UserInDB, UserPublic
 from app.services import auth_service
+from tests._fixtures.users import PASSWORD, auth_headers
 
 pytestmark = pytest.mark.asyncio
 
@@ -21,7 +22,7 @@ class TestUserLogin:
 
         login_data = {
             "username": user_client_one.email,
-            "password": "clientOnePass",
+            "password": PASSWORD,
         }
 
         response = await client.post(app.url_path_for("users:login-email-and-password"),
@@ -73,11 +74,12 @@ class TestUserLogin:
 
 class TestUserMe:
     async def test_authenticated_user_can_retrieve_own_data(
-            self, app: FastAPI, create_authorized_client, user_client_one: UserInDB,
+            self, app: FastAPI, client: AsyncClient, user_client_one: UserInDB,
     ) -> None:
-        authorized_client = create_authorized_client(user=user_client_one)
-
-        response = await authorized_client.get(app.url_path_for("users:get-current-user"))
+        response = await client.get(
+            app.url_path_for("users:get-current-user"),
+            headers=auth_headers(user_client_one),
+        )
 
         assert response.status_code == HTTP_200_OK
 
